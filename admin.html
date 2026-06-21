@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin Tempahan Bilik & Dewan</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+--primary:#1e3a8a;
+--secondary:#3b82f6;
+--success:#10b981;
+--danger:#ef4444;
+--warning:#f59e0b;
+--bg:#f1f5f9;
+}
+
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:'Segoe UI',sans-serif;
+background:var(--bg);
+padding:25px;
+}
+
+.container{
+max-width:1400px;
+margin:auto;
+}
+
+/* Header utama flexbox untuk letak butang log keluar di kanan */
+.header{
+background:white;
+padding:25px;
+border-radius:15px;
+border-top:6px solid var(--primary);
+box-shadow:0 4px 15px rgba(0,0,0,.08);
+margin-bottom:20px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 15px;
+}
+
+h1, h2{
+margin:0;
+color:var(--primary);
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:15px;
+margin:20px 0;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+
+.card h3{
+margin:0;
+font-size:14px;
+color:#64748b;
+}
+
+.card .value{
+font-size:30px;
+font-weight:bold;
+margin-top:10px;
+color:var(--primary);
+}
+
+.toolbar{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin:20px 0;
+}
+
+input,select{
+padding:10px;
+border:1px solid #cbd5e1;
+border-radius:8px;
+}
+
+button{
+border:none;
+padding:10px 14px;
+border-radius:8px;
+cursor:pointer;
+font-weight:600;
+}
+
+.btn-primary{background:var(--primary);color:white;}
+.btn-success{background:var(--success);color:white;}
+.btn-danger{background:var(--danger);color:white;}
+.btn-warning{background:var(--warning);color:white;}
+
+.table-box{
+background:white;
+border-radius:12px;
+overflow:hidden;
+box-shadow:0 4px 12px rgba(0,0,0,.08);
+margin-bottom: 30px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th{
+background:var(--primary);
+color:white;
+padding:14px;
+text-align:left;
+}
+
+td{
+padding:12px;
+border-bottom:1px solid #e2e8f0;
+}
+
+.badge{
+padding:5px 10px;
+border-radius:20px;
+font-size:12px;
+font-weight:bold;
+}
+
+.menunggu{background:#fef3c7;color:#92400e;}
+.disahkan{background:#d1fae5;color:#065f46;}
+.ditolak{background:#fee2e2;color:#991b1b;}
+
+/* KELAS BARU UNTUK SEKSYEN ANALISIS (Sama macam gambar) */
+.analisis-card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    border-top: 6px solid var(--secondary);
+    box-shadow: 0 4px 15px rgba(0,0,0,.08);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+.analisis-left {
+    flex: 1;
+    min-width: 300px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+.analisis-right {
+    flex: 1.5;
+    min-width: 350px;
+}
+.table-analisis-wrapper {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.table-analisis th {
+    background: var(--secondary);
+}
+
+.bar-container {
+    display: flex; 
+    align-items: center; 
+    gap: 10px;
+}
+
+.bar-bg {
+    flex-grow: 1; 
+    background: #e2e8f0; 
+    height: 10px; 
+    border-radius: 5px; 
+    overflow: hidden;
+}
+
+.bar-fill {
+    background: var(--secondary); 
+    height: 100%;
+}
+
+@media(max-width:768px){
+table{font-size:13px}
+.header { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="header">
+    <div>
+        <h1>Dashboard Admin Tempahan Bilik & Dewan</h1>
+        <p style="margin: 5px 0 0 0; color: #64748b;">Sistem Pengurusan Tempahan</p>
+    </div>
+    <button id="btnLogKeluar" class="btn-danger">Log Keluar</button>
+</div>
+
+<div class="cards">
+<div class="card">
+<h3>Jumlah Tempahan</h3>
+<div class="value" id="jumlahSemua">0</div>
+</div>
+
+<div class="card">
+<h3>Menunggu</h3>
+<div class="value" id="jumlahMenunggu">0</div>
+</div>
+
+<div class="card">
+<h3>Disahkan</h3>
+<div class="value" id="jumlahLulus">0</div>
+</div>
+
+<div class="card">
+<h3>Ditolak</h3>
+<div class="value" id="jumlahTolak">0</div>
+</div>
+</div>
+
+<div class="analisis-card">
+    <div class="analisis-left">
+        <div>
+            <h2>Analisis Penggunaan Fasiliti</h2>
+            <p style="margin:5px 0 0 0; color:#64748b; font-size:14px;">Statistik berdasarkan tempahan yang telah <b>Disahkan</b> sahaja.</p>
+        </div>
+        <select id="bulanAnalisis" style="margin-left: auto;">
+            <option value="Semua">Sepanjang Masa (Semua Bulan)</option>
+        </select>
+    </div>
+
+    <div class="analisis-right">
+        <div class="table-analisis-wrapper">
+            <table class="table-analisis">
+                <thead>
+                    <tr>
+                        <th>Lokasi<br><span style="font-size:12px; font-weight:normal;">(Bilik/Dewan)</span></th>
+                        <th style="text-align:center;">Kekerapan<br><span style="font-size:12px; font-weight:normal;">Digunakan</span></th>
+                        <th style="width: 45%;">Peratusan (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="jadualAnalisis">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="toolbar">
+<input type="text" id="searchInput" placeholder="Cari nama...">
+
+<select id="filterStatus">
+<option value="">Semua Status</option>
+<option value="Menunggu">Menunggu</option>
+<option value="Disahkan">Disahkan</option>
+<option value="Ditolak">Ditolak</option>
+</select>
+
+<button class="btn-primary" onclick="downloadExcel('semua')">Excel Semua</button>
+<button class="btn-success" onclick="downloadExcel('Disahkan')">Excel Disahkan</button>
+<button class="btn-danger" onclick="downloadExcel('Ditolak')">Excel Ditolak</button>
+</div>
+
+<div class="table-box">
+<table>
+<thead>
+<tr>
+<th>Nama</th>
+<th>Jawatan</th>
+<th>Lokasi</th>
+<th>Tarikh</th>
+<th>Masa</th>
+<th>Status</th>
+<th>Tindakan</th>
+</tr>
+</thead>
+<tbody id="jadualAdmin"></tbody>
+</table>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyAlPnSWy6hawu-ZfrWUaWjy1YxBlkNzmDw",
+authDomain: "sistem-tempahan-e73b8.firebaseapp.com",
+projectId: "sistem-tempahan-e73b8",
+storageBucket: "sistem-tempahan-e73b8.firebasestorage.app",
+messagingSenderId: "125806255561",
+appId: "1:125806255561:web:81fb1bc9d971c571019c18"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app); 
+
+let semuaData=[];
+const tbody=document.getElementById("jadualAdmin");
+
+function renderTable(){
+    const search=document.getElementById("searchInput").value.toLowerCase();
+    const filter=document.getElementById("filterStatus").value;
+
+    tbody.innerHTML="";
+
+    let data=semuaData.filter(x=>{
+        const nama=(x.nama||"").toLowerCase();
+        const namaOk=nama.includes(search);
+        const statusOk=filter==="" || x.status===filter;
+        return namaOk && statusOk;
+    });
+
+    data.forEach(item=>{
+        let badgeClass="menunggu";
+        if(item.status==="Disahkan") badgeClass="disahkan";
+        if(item.status==="Ditolak") badgeClass="ditolak";
+
+        tbody.innerHTML+=`
+        <tr>
+        <td>${item.nama||'-'}</td>
+        <td>${item.jawatan||'-'}</td>
+        <td>${item.lokasi||'-'}</td>
+        <td>${item.tarikh||'-'}</td>
+        <td>${item.masa||'-'}</td>
+        <td><span class="badge ${badgeClass}">${item.status||'Menunggu'}</span></td>
+        <td>
+        <button class="btn-success" onclick="sahTempahan('${item.id}')">Sah</button>
+        <button class="btn-danger" onclick="tolakTempahan('${item.id}')">Tolak</button>
+        </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("jumlahSemua").innerText=semuaData.length;
+    document.getElementById("jumlahMenunggu").innerText=semuaData.filter(x=>x.status==="Menunggu").length;
+    document.getElementById("jumlahLulus").innerText=semuaData.filter(x=>x.status==="Disahkan").length;
+    document.getElementById("jumlahTolak").innerText=semuaData.filter(x=>x.status==="Ditolak").length;
+}
+
+function kemaskiniDropdownBulan() {
+    const selectBulan = document.getElementById("bulanAnalisis");
+    const nilaiSemasa = selectBulan.value; 
+    let bulanSet = new Set();
+    
+    semuaData.forEach(item => {
+        if (item.status === "Disahkan" && item.tarikh) {
+            const bulanTahun = item.tarikh.substring(0, 7); 
+            bulanSet.add(bulanTahun);
+        }
+    });
+
+    selectBulan.innerHTML = '<option value="Semua">Sepanjang Masa (Semua Bulan)</option>';
+    let bulanArray = Array.from(bulanSet).sort().reverse();
+    
+    bulanArray.forEach(bulan => {
+        const opt = document.createElement("option");
+        opt.value = bulan;
+        opt.innerText = bulan; 
+        selectBulan.appendChild(opt);
+    });
+
+    if (bulanArray.includes(nilaiSemasa)) {
+        selectBulan.value = nilaiSemasa;
+    }
+}
+
+function kemaskiniAnalisis() {
+    const filterBulan = document.getElementById("bulanAnalisis").value;
+    const tbodyAnalisis = document.getElementById("jadualAnalisis");
+    tbodyAnalisis.innerHTML = "";
+
+    let lokasiCount = {};
+    let totalPenggunaan = 0;
+
+    semuaData.forEach(item => {
+        if (item.status === "Disahkan") {
+            const bulanItem = item.tarikh ? item.tarikh.substring(0, 7) : "";
+            if (filterBulan === "Semua" || bulanItem === filterBulan) {
+                const lok = item.lokasi || "Tidak Dinyatakan";
+                lokasiCount[lok] = (lokasiCount[lok] || 0) + 1;
+                totalPenggunaan++;
+            }
+        }
+    });
+
+    let statsArray = Object.keys(lokasiCount).map(lok => {
+        let count = lokasiCount[lok];
+        let percent = totalPenggunaan > 0 ? ((count / totalPenggunaan) * 100).toFixed(1) : 0;
+        return { lokasi: lok, count: count, percent: percent };
+    });
+
+    statsArray.sort((a, b) => b.count - a.count);
+
+    if(statsArray.length === 0) {
+        tbodyAnalisis.innerHTML = `<tr><td colspan="3" style="text-align:center; padding: 20px;">Tiada rekod penggunaan yang disahkan.</td></tr>`;
+        return;
+    }
+
+    statsArray.forEach(stat => {
+        tbodyAnalisis.innerHTML += `
+        <tr>
+            <td style="font-weight:bold; color:var(--primary); padding:10px 12px;">${stat.lokasi}</td>
+            <td style="text-align:center; font-size:15px; font-weight:bold; padding:10px 12px;">${stat.count} <span style="font-size:13px; font-weight:normal;">kali</span></td>
+            <td style="padding:10px 12px;">
+                <div class="bar-container">
+                    <span style="min-width:40px; font-weight:bold; font-size:14px;">${stat.percent}%</span>
+                    <div class="bar-bg">
+                        <div class="bar-fill" style="width:${stat.percent}%;"></div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        `;
+    });
+}
+
+const q=query(collection(db,"tempahan_bilik"),orderBy("tarikh","asc"));
+
+onSnapshot(q,(snapshot)=>{
+    semuaData=[];
+    snapshot.forEach(docu=>{
+        semuaData.push({
+            id:docu.id,
+            ...docu.data()
+        });
+    });
+    renderTable();
+    kemaskiniDropdownBulan();
+    kemaskiniAnalisis();
+});
+
+window.sahTempahan=async(id)=>{
+    await updateDoc(doc(db,"tempahan_bilik",id),{ status:"Disahkan" });
+};
+
+window.tolakTempahan=async(id)=>{
+    await updateDoc(doc(db,"tempahan_bilik",id),{ status:"Ditolak" });
+};
+
+window.downloadExcel=function(status){
+    let data=[];
+    if(status==="semua"){
+        data=semuaData;
+    }else{
+        data=semuaData.filter(x=>x.status===status);
+    }
+    const ws=XLSX.utils.json_to_sheet(data);
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Tempahan");
+    XLSX.writeFile(wb,`tempahan_${status}.xlsx`);
+}
+
+// Log Keluar Function
+document.getElementById("btnLogKeluar").addEventListener("click", () => {
+    if (confirm("Adakah anda pasti untuk log keluar?")) {
+        signOut(auth).then(() => {
+            window.location.href = "login.html"; // Pastikan ini link ke page login anda
+        }).catch((error) => {
+            alert("Ralat semasa log keluar: " + error.message);
+        });
+    }
+});
+
+document.getElementById("searchInput").addEventListener("keyup",renderTable);
+document.getElementById("filterStatus").addEventListener("change",renderTable);
+document.getElementById("bulanAnalisis").addEventListener("change", kemaskiniAnalisis);
+
+</script>
+
+</body>
+</html>
